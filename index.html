@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen-Werkstatt Snap!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundliche Lernwerkstatt, klar und ermutigend – Schwesterseite des Variablen-Trainers
+   IDEA: ein Regal mit nummerierten Fächern; jede Aktion verändert sichtbar das Regal
+   PICTURE: das Listen-Regal im Labor jedes Bereichs, darüber die passenden Snap!-Blöcke
+   COLOUR and TYPE: Tokens aus DESIGN.md (Variablen-Trainer), Listenrot #D94D11; Bricolage + Atkinson Hyperlegible
+   LAYOUT: Sticky-Leiste mit 6 Reitern, darunter je Bereich Erklärung → Labor → Aufgaben */
+:root{
+  --bg:#EEF1F5;--surface:#FFFFFF;--surface2:#F6F8FB;--ink:#1B2130;--muted:#586174;--line:#D8DDE6;
+  --accent:#D9620F;--accent-ink:#FFFFFF;--focus:#2F6FE0;
+  --ok:#1E8A4A;--ok-bg:#E3F4EA;--bad:#C4352F;--bad-bg:#FBE7E5;--warn-bg:#FFF4DA;--tip-bg:#E6F0FF;--hl:#FFE36E;
+  --c-var:#F3761D;--c-lst:#D94D11;--c-ctl:#E6A822;--c-op:#5CB712;--c-look:#8F56E3;--c-sen:#0494DC;--c-mot:#4A6CD4;--c-pen:#0E9A6C;
+  --f-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#13161D;--surface:#1C2029;--surface2:#232835;--ink:#E9ECF2;--muted:#9BA4B5;--line:#30374A;
+  --accent:#FF8A3D;--accent-ink:#1B1206;--focus:#7AA7FF;
+  --ok:#5FD08C;--ok-bg:#16301F;--bad:#FF7A72;--bad-bg:#3A1C1B;--warn-bg:#352B12;--tip-bg:#18263D;--hl:#C9A400;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#13161D;--surface:#1C2029;--surface2:#232835;--ink:#E9ECF2;--muted:#9BA4B5;--line:#30374A;
+  --accent:#FF8A3D;--accent-ink:#1B1206;--focus:#7AA7FF;
+  --ok:#5FD08C;--ok-bg:#16301F;--bad:#FF7A72;--bad-bg:#3A1C1B;--warn-bg:#352B12;--tip-bg:#18263D;--hl:#C9A400;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-body);overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:max(16px,4vw)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.12;margin:0}
+h1{font-size:clamp(30px,4.6vw,44px);font-weight:800}
+h2{font-size:26px;font-weight:800;margin:36px 0 10px}
+h3{font-size:18px;font-weight:600}
+p{margin:8px 0;max-width:72ch}
+a{color:var(--focus)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.muted{color:var(--muted)}
+code,.mono{font-family:var(--f-mono);font-size:.92em}
+
+/* Kopf */
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px 18px;padding-block:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:800;font-size:18px;white-space:nowrap;color:var(--ink);text-decoration:none}
+.logo{display:grid;grid-template-columns:repeat(3,8px);gap:2px;padding:5px;border-radius:8px;background:var(--c-lst)}
+.logo i{height:16px;background:#fff;border-radius:2px;opacity:.9}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;flex:1 1 520px;scrollbar-width:thin}
+nav.tabs a{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:700;font-size:15px;white-space:nowrap}
+nav.tabs a:hover{background:var(--surface2);color:var(--ink)}
+nav.tabs a[aria-current="page"]{background:var(--c-lst);color:#fff}
+nav.tabs a .ck{color:var(--ok);font-size:14px}
+nav.tabs a[aria-current="page"] .ck{color:#fff}
+.prog{height:4px;background:var(--line)}.prog>div{height:100%;width:0;background:var(--ok);transition:width .4s}
+
+main{padding-block:28px 60px}
+section.area{display:none}section.area.on{display:block}
+.lead{font-size:18px;color:var(--muted);max-width:68ch}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+
+/* Kästen */
+.box{border-left:6px solid;border-radius:10px;padding:12px 16px;margin:16px 0;max-width:900px}
+.box>b:first-child{display:block;margin-bottom:2px}
+.merke{background:var(--warn-bg);border-color:#E7B400}
+.tipp{background:var(--tip-bg);border-color:var(--focus)}
+.box ul{margin:6px 0;padding-left:20px}
+
+/* Snap!-Blöcke */
+.blocks{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:12px 0}
+.script{display:inline-flex;flex-direction:column;gap:3px;padding:12px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;font:700 14.5px/1.3 var(--f-body);max-width:100%}
+.script .cap{font:400 13px var(--f-body);color:var(--muted);margin-bottom:4px}
+.b{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px 10px;border-radius:6px;color:#fff;width:fit-content;max-width:100%}
+.hat{border-radius:14px 14px 6px 6px;padding-top:9px}
+.b i,.r i,.p i{font-style:normal;background:#fff;color:#1B2130;border-radius:9px;padding:1px 7px;font-weight:700}
+.r{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;padding:2px 8px;border-radius:11px;color:#fff;border:1px solid rgba(255,255,255,.5);filter:brightness(.92)}
+.p{display:inline-flex;align-items:center;gap:4px;padding:2px 14px;color:#fff;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%)}
+.var{background:var(--c-var)}.lst{background:var(--c-lst)}.ctl{background:var(--c-ctl)}.op{background:var(--c-op)}.look{background:var(--c-look)}.sen{background:var(--c-sen)}.mot{background:var(--c-mot)}.pen{background:var(--c-pen)}
+.c{display:flex;flex-direction:column;width:fit-content;max-width:100%;background:none!important}
+.c>.b{border-bottom-left-radius:0}
+.c>.in{border-left:14px solid;padding:3px 0 3px 4px;display:flex;flex-direction:column;gap:3px;min-height:18px}
+.c>.ft{height:10px;width:64px;border-radius:0 0 6px 6px}
+.c.ctl>.in{border-color:var(--c-ctl)}.c.ctl>.ft{background:var(--c-ctl)}
+.c.lst>.in{border-color:var(--c-lst)}.c.lst>.ft{background:var(--c-lst)}
+.b input,.r input{background:#fff!important;color:#1B2130!important;border:0!important}
+.b select{background:#fff;color:#1B2130;border:0;border-radius:9px;padding:1px 4px;font-weight:700;min-height:28px}
+
+/* Regal */
+.regal{display:flex;flex-wrap:wrap;gap:6px;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);min-height:92px;align-items:flex-end}
+.fach{display:flex;flex-direction:column;align-items:center;min-width:56px;border-radius:8px;overflow:hidden;border:2px solid var(--c-lst);background:var(--surface)}
+.fach .val{padding:10px 8px;font:500 16px var(--f-mono);white-space:nowrap;min-height:44px;display:flex;align-items:center}
+.fach .idx{width:100%;text-align:center;background:var(--c-lst);color:#fff;font:700 13px var(--f-body);padding:2px 0}
+.fach.hl{box-shadow:0 0 0 4px var(--hl)}
+.fach.neu{animation:pop .45s ease}
+.leer{color:var(--muted);font-style:italic;align-self:center}
+.rname{font:700 14px var(--f-mono);color:var(--muted);margin-bottom:4px}
+@keyframes pop{from{transform:translateY(-14px) scale(.8);opacity:0}to{transform:none;opacity:1}}
+
+/* Labor */
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,24px);margin:18px 0}
+.lab h3{margin-bottom:6px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.ctrl .b{min-height:44px}
+input[type=text],input[type=number],select.f{min-height:44px;padding:6px 10px;border-radius:8px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px}
+input.sm{width:6.5em}input.xs{width:4.2em}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.runb{min-height:44px}.run{margin-left:4px;min-height:36px;border:0;border-radius:6px;background:rgba(0,0,0,.28);color:#fff;font-weight:700;padding:4px 10px;cursor:pointer}.run:hover{background:rgba(0,0,0,.4)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.log{font:14px/1.6 var(--f-mono);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;max-height:150px;overflow:auto;margin-top:10px}
+.out{font:700 18px var(--f-mono);padding:8px 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--line);min-width:5em;display:inline-block}
+
+/* Aufgaben */
+.task{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--accent);border-radius:12px;padding:16px 18px;margin:18px 0}
+.task.solved{border-top-color:var(--ok)}
+.th{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--line);white-space:nowrap}
+.st{margin-left:auto;font-size:14px;font-weight:700;color:var(--ok)}
+.q{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0}
+.q label{min-width:0}
+.mc{margin:10px 0}.mc>p{font-weight:700;margin-bottom:4px}
+.mc label{display:flex;gap:10px;align-items:flex-start;padding:5px 0;cursor:pointer}
+.mc input{width:18px;height:18px;margin-top:4px;flex:none}
+.ok{border-color:var(--ok)!important;background:var(--ok-bg)!important}
+.bad{border-color:var(--bad)!important;background:var(--bad-bg)!important}
+.mc.ok,.mc.bad{border:2px solid;border-radius:8px;padding:6px 10px}
+.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.fb{margin-top:10px;font-weight:700;min-height:1.4em}.fb.good{color:var(--ok)}.fb.no{color:var(--bad)}
+details.tip{margin-top:8px}details.tip summary{cursor:pointer;color:var(--focus);font-weight:700;min-height:32px;display:flex;align-items:center}
+details.tip>div{padding:8px 12px;background:var(--tip-bg);border-radius:8px}
+table.t{border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center}
+table.t th{background:var(--surface2)}
+table.t td.cell{cursor:pointer;font:500 16px var(--f-mono)}
+table.t td.cell:hover,table.t td.cell.hl{background:var(--hl);color:#1B2130}
+.scroll{overflow-x:auto}
+
+/* Parsons */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px;margin-top:8px}
+.pool,.prog2{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;min-height:70px}
+.pool{background:var(--surface2)}.prog2{border:2px dashed var(--line)}
+.pb{border:0;text-align:left;cursor:pointer;font:700 14.5px/1.3 var(--f-body);min-height:40px}
+
+/* Bühne */
+.stage{width:100%;max-width:480px;aspect-ratio:4/3;background:#fff;border:2px solid var(--line);border-radius:8px;display:block;cursor:crosshair;touch-action:manipulation}
+.stagewrap{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.stagewrap{grid-template-columns:minmax(0,1fr)}}
+
+/* Bubble-Sort */
+.bars{display:flex;align-items:flex-end;gap:10px;height:180px;padding:12px;background:var(--surface2);border-radius:10px;border:1px solid var(--line);max-width:520px}
+.bar{flex:1;background:var(--c-lst);border-radius:6px 6px 0 0;display:flex;align-items:flex-start;justify-content:center;color:#fff;font:700 15px var(--f-mono);padding-top:4px;transition:height .3s}
+.bar.cmp{background:var(--c-sen)}.bar.done{background:var(--ok)}
+/* Simon */
+.simon{display:grid;grid-template-columns:repeat(2,minmax(0,120px));gap:10px;margin:10px 0}
+.pad{height:96px;border-radius:14px;border:0;cursor:pointer;opacity:.55;transition:opacity .1s,transform .1s;color:#fff;font:700 20px var(--f-display)}
+.pad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 22px currentColor}
+.pad:disabled{cursor:not-allowed}
+.p1{background:#D63B3B}.p2{background:#1E8A4A}.p3{background:#2F6FE0}.p4{background:#C99A00}
+.state{display:inline-block;padding:4px 12px;border-radius:20px;font:700 14px var(--f-mono);background:var(--surface2);border:1px solid var(--line)}
+
+/* Block-Baukasten */
+.bld{margin-top:8px}.bld.busy .pool,.bld.busy .mini{pointer-events:none;opacity:.55}
+.prow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:2px 0 2px 4px}
+.prow.nest{border-left:4px solid var(--c-ctl)}
+.prow.on>.pb{outline:4px solid var(--hl);outline-offset:2px}
+.mini{min-width:36px;min-height:36px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;cursor:pointer;font-weight:700}
+.ind{display:inline-flex;gap:3px}
+.viz{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface2)}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:500 14px var(--f-mono);padding:4px 10px;border-radius:14px;background:var(--surface);border:1px solid var(--line);white-space:nowrap}.chip b{color:var(--c-var)}
+.spd{display:flex;align-items:center;gap:6px}
+.fach .mk{width:100%;text-align:center;font:700 12px var(--f-mono);background:var(--tip-bg);color:var(--focus);min-height:18px;padding:1px 0}
+.fach.fl{animation:fl .6s}@keyframes fl{0%{background:var(--hl)}100%{background:var(--surface)}}
+.bar.fl{background:#E7B400;color:#1B2130}
+.cust{background:#8A8FA3}
+.mpads{display:grid;grid-template-columns:repeat(4,56px);gap:8px}
+.mp{height:48px;border-radius:10px;opacity:.3;color:#fff;font:700 16px var(--f-display);display:grid;place-items:center}
+.mp.lit{opacity:1;box-shadow:0 0 18px currentColor}
+@media(prefers-reduced-motion:reduce){.fach.fl{animation:none;background:var(--hl)}}
+footer{border-top:1px solid var(--line);padding-block:20px;color:var(--muted);font-size:14px}
+@media(prefers-reduced-motion:reduce){.fach.neu{animation:none}.bar,.prog>div{transition:none}}
+@media(max-width:600px){h2{font-size:23px}.top .wrap{gap:8px}nav.tabs{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#start"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Listen-Werkstatt</a>
+    <nav class="tabs" aria-label="Bereiche">
+      <a href="#start">0 · Warum Listen?<span class="ck"></span></a>
+      <a href="#einfuegen">1 · Einfügen<span class="ck"></span></a>
+      <a href="#zugriff">2 · Zugriff<span class="ck"></span></a>
+      <a href="#loeschen">3 · Löschen &amp; Ersetzen<span class="ck"></span></a>
+      <a href="#mehrdim">4 · Listen von Listen<span class="ck"></span></a>
+      <a href="#uebungen">5 · Übungen<span class="ck"></span></a>
+    </nav>
+  </div>
+  <div class="prog" aria-hidden="true"><div id="progbar"></div></div>
+</header>
+
+<main class="wrap">
+
+<!-- ================= 0 START ================= -->
+<section class="area" id="start">
+  <div class="hero">
+    <div>
+      <h1>Eine Liste ist ein Regal mit nummerierten Fächern.</h1>
+      <p class="lead">Ein Wetterfühler misst jede Minute die Temperatur. Mit einzelnen Variablen bräuchtest du <span class="mono">t1, t2, t3, …</span> – nach einem Tag schon 1440 Stück. Eine Liste speichert alle Werte unter <b>einem</b> Namen.</p>
+    </div>
+    <div class="lab" style="margin:0">
+      <div class="rname">temps</div>
+      <div id="heroRegal"></div>
+      <div class="ctrl">
+        <div class="r lst" style="filter:none;padding:6px 10px">Element <input type="number" id="hI" class="xs" value="3" min="1" aria-label="Index" style="min-height:32px;padding:2px 6px;border-radius:9px;border:0"> von <span class="r var" style="filter:none">temps</span></div>
+        <span aria-hidden="true">→</span><span class="out" id="hOut" aria-live="polite">12</span>
+      </div>
+      <p class="muted" style="font-size:14px;margin-bottom:0">Ändere den Index und beobachte, welches Fach aufleuchtet.</p>
+    </div>
+  </div>
+
+  <div class="box merke"><b>Merke: Listen</b>
+    <ul>
+      <li>Eine <b>Liste</b> speichert mehrere Daten geordnet. Ihre Länge kann sich während des Programms ändern – sie ist eine <b>dynamische Datenstruktur</b>.</li>
+      <li>Jedes Element hat eine Platznummer, den <b>Index</b>. In Snap! hat das erste Element den Index <b>1</b> (viele andere Sprachen beginnen bei 0).</li>
+      <li>Eine Liste wird in einer <b>Variablen</b> gespeichert. Man weist ihr eine leere Liste oder eine Liste mit Elementen zu.</li>
+      <li>In Snap! dürfen die Elemente einer Liste <b>verschiedene Datentypen</b> haben (Zahl, Text, Wahrheitswert, sogar Listen).</li>
+    </ul>
+  </div>
+
+  <h2>Listen anlegen in Snap!</h2>
+  <p>Alle Listenblöcke findest du in der Kategorie <b>Variablen</b> (unten, rot). Lege zuerst mit „Neue Variable“ eine Variable an, dann weise ihr eine Liste zu:</p>
+  <div class="blocks">
+    <div class="script"><span class="cap">Liste mit drei Elementen</span><div class="b var">setze <i>a</i> auf <span class="r lst">liste <i>3</i> <i>8</i> <i>15</i></span></div></div>
+    <div class="script"><span class="cap">leere Liste</span><div class="b var">setze <i>ladezeiten</i> auf <span class="r lst">liste</span></div></div>
+  </div>
+  <div class="box tipp"><b>Tipp</b>Rechtsklick auf einen Block → „Hilfe…“ erklärt dir in Snap!, was der Block macht. <a href="https://snap.berkeley.edu/snap/snap.html">Snap! öffnen</a></div>
+
+  <h2>Aufgaben</h2>
+  <div class="task" data-id="s1">
+    <div class="th"><span class="tag">S1</span><h3>Im Regal nachsehen</h3><span class="st"></span></div>
+    <div class="rname">mix</div><div id="s1Regal"></div>
+    <div class="q"><label for="s1a">Welchen Index hat das Element <b>Mo</b>?</label><input type="text" class="sm" id="s1a" data-a="4"></div>
+    <div class="q"><label for="s1b">Was liefert <b>Element 2 von mix</b>?</label><input type="text" class="sm" id="s1b" data-a="7"></div>
+    <div class="q"><label for="s1c">Wie lang ist die Liste?</label><input type="text" class="sm" id="s1c" data-a="5"></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Tipp</summary><div>Die kleine Zahl unter jedem Fach ist der Index. Die Länge ist die Anzahl der Fächer.</div></details>
+  </div>
+
+  <div class="task" data-id="s2">
+    <div class="th"><span class="tag">S2</span><h3>Kurzquiz</h3><span class="st"></span></div>
+    <div class="mc" data-a="b"><p>1. Welchen Index hat das erste Element einer Liste in Snap!?</p>
+      <label><input type="radio" name="s2a" value="a">0</label><label><input type="radio" name="s2a" value="b">1</label><label><input type="radio" name="s2a" value="c">Das hängt von der Länge ab.</label></div>
+    <div class="mc" data-a="c"><p>2. Warum nennt man Listen eine dynamische Datenstruktur?</p>
+      <label><input type="radio" name="s2b" value="a">Weil sie nur Zahlen speichern.</label><label><input type="radio" name="s2b" value="b">Weil sich ihre Elemente bewegen.</label><label><input type="radio" name="s2b" value="c">Weil sich die Anzahl ihrer Elemente ändern kann.</label></div>
+    <div class="mc" data-a="a"><p>3. Die Liste <span class="mono">(„Lisa“, 17, wahr)</span> ist in Snap! …</p>
+      <label><input type="radio" name="s2c" value="a">erlaubt – Elemente dürfen verschiedene Datentypen haben.</label><label><input type="radio" name="s2c" value="b">verboten – alle Elemente müssen Zahlen sein.</label><label><input type="radio" name="s2c" value="c">nur erlaubt, wenn die Liste „text“ heißt.</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= 1 EINFÜGEN ================= -->
+<section class="area" id="einfuegen">
+  <h1>Einfügen: neue Elemente ins Regal</h1>
+  <p class="lead">Snap! hat zwei Blöcke zum Einfügen: einen, der hinten anhängt, und einen, der an einer bestimmten Stelle einfügt.</p>
+  <div class="blocks">
+    <div class="script"><span class="cap">hängt ans Ende an</span><div class="b lst">füge <i>Ding</i> zu <span class="r var">a</span> hinzu</div></div>
+    <div class="script"><span class="cap">fügt an Index 1 ein – alle anderen rücken nach hinten</span><div class="b lst">füge <i>Ding</i> als <i>1</i> in <span class="r var">a</span> ein</div></div>
+  </div>
+  <div class="box merke"><b>Merke: Einfügen</b>Ein Element wird entweder <b>am Ende</b> angehängt oder über den <b>Index</b> an einer gewünschten Stelle eingefügt. Das neue Element steht dann <b>vor</b> dem bisherigen Element mit diesem Index.</div>
+
+  <div class="lab">
+    <h3>Listen-Labor</h3>
+    <p class="muted" style="margin-top:0">Trage Werte in die Blöcke ein, klicke auf „ausführen“ und beobachte das Regal.</p>
+    <div class="rname">a</div><div id="eRegal"></div>
+    <div class="ctrl"><div class="b lst runb">füge <input type="text" id="eV1" class="xs" value="20" aria-label="Wert zum Anhängen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> zu a hinzu <button class="run" id="eAdd" aria-label="Block ausführen">▶ ausführen</button></div></div>
+    <div class="ctrl"><div class="b lst runb">füge <input type="text" id="eV2" class="xs" value="1" aria-label="Wert zum Einfügen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> als <input type="number" id="eI" class="xs" value="1" min="1" aria-label="Index" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> in a ein <button class="run" id="eIns" aria-label="Block ausführen">▶ ausführen</button></div>
+      <button class="btn alt" id="eReset">a zurücksetzen</button></div>
+    <div class="log" id="eLog" aria-live="polite">setze a auf (liste 3 8 15)</div>
+  </div>
+
+  <h2>Aufgaben</h2>
+  <div class="task" data-id="e1">
+    <div class="th"><span class="tag">E1</span><h3>Vorhersage</h3><span class="st"></span></div>
+    <p>Welche Liste steht nach diesem Skript in <b>z</b>? Trage die Elemente in die Fächer ein.</p>
+    <div class="script"><div class="b var">setze <i>z</i> auf <span class="r lst">liste <i>4</i> <i>9</i></span></div><div class="b lst">füge <i>7</i> zu <span class="r var">z</span> hinzu</div><div class="b lst">füge <i>1</i> als <i>1</i> in <span class="r var">z</span> ein</div><div class="b lst">füge <i>5</i> als <i>3</i> in <span class="r var">z</span> ein</div></div>
+    <div class="q"><span>z =</span><input type="text" class="xs" data-a="1" aria-label="Index 1"><input type="text" class="xs" data-a="4" aria-label="Index 2"><input type="text" class="xs" data-a="5" aria-label="Index 3"><input type="text" class="xs" data-a="9" aria-label="Index 4"><input type="text" class="xs" data-a="7" aria-label="Index 5"></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Tipp</summary><div>Notiere nach jedem Block die ganze Liste. Nach Zeile 3 lautet sie (1, 4, 9, 7).</div></details>
+  </div>
+
+  <div class="task" data-id="e2">
+    <div class="th"><span class="tag">E2</span><h3>Umbau-Puzzle</h3><span class="st"></span></div>
+    <p>Baue <b>liste1</b> mit den Einfüge-Blöcken in die Zielliste um. Schaffst du es mit nur <b>3 Blöcken</b>?</p>
+    <div class="cols"><div><div class="rname">liste1</div><div id="e2Regal"></div></div><div><div class="rname">Ziel</div><div id="e2Ziel"></div></div></div>
+    <div class="ctrl">
+      <label for="e2v">Wert:</label><select class="f" id="e2v"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+      <div class="b lst runb">füge Wert zu liste1 hinzu <button class="run" id="e2add" aria-label="Block ausführen">▶ ausführen</button></div>
+      <div class="b lst runb">füge Wert als <input type="number" id="e2i" class="xs" value="1" min="1" aria-label="Index" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> in liste1 ein <button class="run" id="e2ins" aria-label="Block ausführen">▶ ausführen</button></div>
+      <button class="btn alt" id="e2r">Neu starten</button>
+    </div>
+    <div class="log" id="e2log">setze liste1 auf (liste B D)</div>
+    <div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="e3">
+    <div class="th"><span class="tag">E3</span><h3>Der Mähroboter merkt sich seine Ladezeiten</h3><span class="st"></span></div>
+    <p>Der Mähroboter soll jedes Mal, wenn er einen Ladevorgang startet, die Uhrzeit in der Liste <b>ladezeiten</b> speichern. Ergänze die Lücken.</p>
+    <div class="script">
+      <div class="b ctl hat">Wenn ⚑ angeklickt</div>
+      <div class="b var">setze <i>ladezeiten</i> auf <select class="ans" data-a="liste" aria-label="Lücke 1"><option value="">?</option><option value="0">0</option><option value="liste">(liste) – leere Liste</option><option value="text">ladezeiten</option></select></div>
+      <div class="b var">setze <i>akku</i> auf <i>100</i></div>
+      <div class="c ctl"><div class="b ctl">wiederhole fortlaufend</div><div class="in">
+        <div class="b mot">gehe <i>1</i> er-Schritt</div><div class="b var">ändere <i>akku</i> um <i>-0.02</i></div>
+        <div class="c ctl"><div class="b ctl">falls <span class="p op"><span class="r var" style="filter:none">akku</span> &lt; <i>5</i></span></div><div class="in">
+          <div class="b lst">füge <select class="ans" data-a="zeit" aria-label="Lücke 2"><option value="">?</option><option value="akku">akku</option><option value="zeit">(verbinde Stunde : Minute : Sekunde)</option><option value="lz">ladezeiten</option></select> zu <select class="ans" data-a="lz" aria-label="Lücke 3"><option value="">?</option><option value="akku">akku</option><option value="zeit">zeitpunkt</option><option value="lz">ladezeiten</option></select> hinzu</div>
+          <div class="b var">setze <i>akku</i> auf <i>100</i></div></div><div class="ft"></div></div>
+      </div><div class="ft"></div></div>
+    </div>
+    <div class="mc" data-a="b"><p>Warum muss <b>ladezeiten</b> zu Beginn auf eine leere Liste gesetzt werden?</p>
+      <label><input type="radio" name="e3m" value="a">Damit der Akku voll ist.</label>
+      <label><input type="radio" name="e3m" value="b">Eine neue Variable enthält in Snap! 0 und keine Liste – „füge hinzu“ braucht aber eine Liste. Außerdem werden alte Einträge vom letzten Start gelöscht.</label>
+      <label><input type="radio" name="e3m" value="c">Das ist nicht nötig, Snap! erkennt Listen automatisch.</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Tipp</summary><div>Gespeichert wird der Zeitpunkt, nicht der Akkustand. In Snap! liefert der Fühlen-Block „aktuelle(s) Stunde/Minute/Sekunde“ die Uhrzeit; mit „verbinde“ entsteht daraus z. B. 14:32:05.</div></details>
+  </div>
+</section>
+
+<!-- ================= 2 ZUGRIFF ================= -->
+<section class="area" id="zugriff">
+  <h1>Zugriff: Elemente lesen und die Liste durchlaufen</h1>
+  <p class="lead">Über den Index liest du jedes Element aus. Außerdem kannst du eine Liste fragen, wie lang sie ist, ob sie leer ist und ob sie ein bestimmtes Element enthält.</p>
+  <div class="blocks">
+    <div class="script"><div class="r lst" style="filter:none">Element <i>1</i> von <span class="r var">a</span></div></div>
+    <div class="script"><div class="r lst" style="filter:none">Länge von <span class="r var">a</span></div></div>
+    <div class="script"><div class="p lst"><span class="r var">a</span> enthält <i>Ding</i></div></div>
+    <div class="script"><div class="p lst">ist <span class="r var">a</span> leer?</div></div>
+  </div>
+
+  <div class="lab">
+    <h3>Abfrage-Labor</h3>
+    <div class="rname">temps (Höchsttemperaturen einer Woche in °C)</div><div id="zRegal"></div>
+    <div class="ctrl">
+      <select class="f" id="zQ" aria-label="Abfrage"><option value="el">Element … von temps</option><option value="len">Länge von temps</option><option value="has">temps enthält …</option><option value="empty">ist temps leer?</option></select>
+      <input type="text" id="zArg" class="xs" value="4" aria-label="Eingabe">
+      <span aria-hidden="true">→</span><span class="out" id="zOut" aria-live="polite">19</span>
+    </div>
+  </div>
+
+  <h2>Eine Liste durchlaufen</h2>
+  <p>Oft willst du <b>jedes</b> Element bearbeiten – z. B. ausgeben oder prüfen. Dafür gibt es zwei Wege:</p>
+  <div class="blocks">
+    <div class="script"><span class="cap">mit Zählvariable i (Index)</span>
+      <div class="c ctl"><div class="b ctl">für <span class="r var" style="filter:none">i</span> = <i>1</i> bis <span class="r lst">Länge von <span class="r var">temps</span></span></div><div class="in"><div class="b look">sage <span class="r lst">Element <span class="r var">i</span> von <span class="r var">temps</span></span> für <i>1</i> Sek.</div></div><div class="ft"></div></div></div>
+    <div class="script"><span class="cap">mit „für jedes“ – element ist der Wert selbst</span>
+      <div class="c lst"><div class="b lst">für jedes <span class="r var" style="filter:none">element</span> in <span class="r var">temps</span></div><div class="in"><div class="b look">sage <span class="r var">element</span> für <i>1</i> Sek.</div></div><div class="ft"></div></div></div>
+  </div>
+  <div class="lab">
+    <h3>Schritt für Schritt</h3>
+    <div id="zWalk"></div>
+    <div class="ctrl"><button class="btn" id="zStep">Nächster Durchlauf</button><button class="btn alt" id="zStepR">Von vorn</button><span class="out" id="zStepOut" aria-live="polite">i = –</span></div>
+  </div>
+  <div class="box merke"><b>Merke: Durchlaufen einer Liste</b>Mit einer <b>Zählschleife</b> von 1 bis <b>Länge der Liste</b> erreichst du über den Index jedes Element. Der Block <b>für jedes</b> liefert dir in der Variablen <i>element</i> direkt den Wert – den Index brauchst du dann nicht.</div>
+
+  <h2>Aufgaben</h2>
+  <div class="task" data-id="z1">
+    <div class="th"><span class="tag">Z1</span><h3>Was liefern die Blöcke?</h3><span class="st"></span></div>
+    <div class="rname">a</div><div id="z1Regal"></div>
+    <div class="scroll"><table class="t"><tr><th>Ausdruck</th><th>Ergebnis</th></tr>
+      <tr><td>Element 3 von a</td><td><input type="text" class="sm" data-a="7" aria-label="Element 3 von a"></td></tr>
+      <tr><td>Länge von a</td><td><input type="text" class="sm" data-a="5" aria-label="Länge von a"></td></tr>
+      <tr><td>Element (Länge von a) von a</td><td><input type="text" class="sm" data-a="9" aria-label="Element Länge von a"></td></tr>
+      <tr><td>a enthält 12</td><td><select class="f" data-a="wahr" aria-label="a enthält 12"><option value="">?</option><option>wahr</option><option>falsch</option></select></td></tr>
+      <tr><td>(Element 2 von a) + (Element 4 von a)</td><td><input type="text" class="sm" data-a="15" aria-label="Summe"></td></tr>
+    </table></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="z2">
+    <div class="th"><span class="tag">Z2</span><h3>Schreibtischtest: das Maximum finden</h3><span class="st"></span></div>
+    <p>Die Liste lautet <span class="mono">a = (4, 9, 2, 11, 6)</span>. Welchen Wert hat <b>max</b> nach jedem Schleifendurchlauf?</p>
+    <div class="script">
+      <div class="b var">setze <i>max</i> auf <span class="r lst">Element <i>1</i> von <span class="r var">a</span></span></div>
+      <div class="c ctl"><div class="b ctl">für <span class="r var" style="filter:none">i</span> = <i>2</i> bis <span class="r lst">Länge von <span class="r var">a</span></span></div><div class="in">
+        <div class="c ctl"><div class="b ctl">falls <span class="p op"><span class="r lst">Element <span class="r var">i</span> von <span class="r var">a</span></span> &gt; <span class="r var">max</span></span></div><div class="in"><div class="b var">setze <i>max</i> auf <span class="r lst">Element <span class="r var">i</span> von <span class="r var">a</span></span></div></div><div class="ft"></div></div>
+      </div><div class="ft"></div></div>
+    </div>
+    <div class="scroll"><table class="t"><tr><th>i</th><th>Element i von a</th><th>max danach</th></tr>
+      <tr><td>vor der Schleife</td><td>–</td><td>4</td></tr>
+      <tr><td>2</td><td>9</td><td><input type="text" class="xs" data-a="9" aria-label="max nach i=2"></td></tr>
+      <tr><td>3</td><td>2</td><td><input type="text" class="xs" data-a="9" aria-label="max nach i=3"></td></tr>
+      <tr><td>4</td><td>11</td><td><input type="text" class="xs" data-a="11" aria-label="max nach i=4"></td></tr>
+      <tr><td>5</td><td>6</td><td><input type="text" class="xs" data-a="11" aria-label="max nach i=5"></td></tr></table></div>
+    <div class="mc" data-a="c"><p>Wie musst du das Skript ändern, damit es das <b>Minimum</b> findet?</p>
+      <label><input type="radio" name="z2m" value="a">Die Schleife bei i = 1 starten.</label><label><input type="radio" name="z2m" value="b">„Element 1“ durch „Element Länge“ ersetzen.</label><label><input type="radio" name="z2m" value="c">„&gt;“ durch „&lt;“ ersetzen (und die Variable sinnvoll in min umbenennen).</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="z3">
+    <div class="th"><span class="tag">Z3</span><h3>Wetterstatistik</h3><span class="st"></span></div>
+    <p>Berechne für die Wochenliste <span class="mono">temps = (14, 17, 12, 19, 16, 11, 16)</span>:</p>
+    <div class="box tipp" style="margin:8px 0"><b>Begriffe</b><b style="display:inline">Minimum</b>: kleinster Wert · <b style="display:inline">Maximum</b>: größter Wert · <b style="display:inline">Median</b>: der Wert in der Mitte der <i>sortierten</i> Liste · <b style="display:inline">arithmetisches Mittel</b>: Summe ÷ Anzahl</div>
+    <div class="q"><label>Minimum <input type="text" class="xs" data-a="11"></label><label>Maximum <input type="text" class="xs" data-a="19"></label><label>Median <input type="text" class="xs" data-a="16"></label><label>Mittelwert <input type="text" class="xs" data-a="15"></label></div>
+    <div class="act"><button class="btn chk">Prüfen</button><button class="btn alt" id="z3sort">Liste sortiert anzeigen</button></div>
+    <div id="z3s"></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="z4">
+    <div class="th"><span class="tag">Z4</span><h3>Lückenskript: den Mittelwert berechnen</h3><span class="st"></span></div>
+    <div class="script">
+      <div class="b var">setze <i>summe</i> auf <select class="ans" data-a="0" aria-label="Lücke 1"><option value="">?</option><option value="0">0</option><option value="1">1</option><option value="temps">temps</option></select></div>
+      <div class="c lst"><div class="b lst">für jedes <span class="r var" style="filter:none">element</span> in <span class="r var">temps</span></div><div class="in"><div class="b var">ändere <i>summe</i> um <select class="ans" data-a="element" aria-label="Lücke 2"><option value="">?</option><option value="1">1</option><option value="element">element</option><option value="i">i</option></select></div></div><div class="ft"></div></div>
+      <div class="b var">setze <i>mittel</i> auf <span class="r op">summe / <select class="ans" data-a="len" aria-label="Lücke 3"><option value="">?</option><option value="len">Länge von temps</option><option value="el">Element 7 von temps</option><option value="2">2</option></select></span></div>
+    </div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Weiterdenken</summary><div>In Snap! kannst du daraus einen eigenen Block <b>Mittelwert von (liste)</b> bauen, der das Ergebnis meldet. Probiere es auch für das Maximum!</div></details>
+  </div>
+</section>
+
+<!-- ================= 3 LÖSCHEN ================= -->
+<section class="area" id="loeschen">
+  <h1>Löschen und Ersetzen</h1>
+  <p class="lead">Mit zwei weiteren Blöcken entfernst du Elemente oder tauschst ihren Inhalt aus. Bei beiden gibt die erste Zahl den <b>Index</b> an.</p>
+  <div class="blocks">
+    <div class="script"><span class="cap">entfernt das Element – die folgenden rücken nach vorn</span><div class="b lst">lösche <i>1</i> aus <span class="r var">a</span></div></div>
+    <div class="script"><span class="cap">überschreibt das Element – die Länge bleibt gleich</span><div class="b lst">ersetze Element <i>1</i> in <span class="r var">a</span> durch <i>Ding</i></div></div>
+  </div>
+  <div class="box merke"><b>Merke: Löschen und Ersetzen</b>Mit <b>lösche</b> wird ein Element über seinen Index aus der Liste entfernt; alle Elemente dahinter bekommen einen um 1 kleineren Index. Mit <b>ersetze</b> wird ein vorhandenes Element durch andere Daten überschrieben.</div>
+
+  <div class="lab">
+    <h3>Listen-Labor</h3>
+    <div class="rname">a</div><div id="lRegal"></div>
+    <div class="ctrl"><div class="b lst runb">lösche <input type="number" id="lI1" class="xs" value="2" min="1" aria-label="Index zum Löschen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> aus a <button class="run" id="lDel" aria-label="Block ausführen">▶ ausführen</button></div></div>
+    <div class="ctrl"><div class="b lst runb">ersetze Element <input type="number" id="lI2" class="xs" value="1" min="1" aria-label="Index zum Ersetzen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> in a durch <input type="text" id="lV" class="xs" value="99" aria-label="neuer Wert" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> <button class="run" id="lRep" aria-label="Block ausführen">▶ ausführen</button></div>
+      <button class="btn alt" id="lReset">a zurücksetzen</button></div>
+    <div class="log" id="lLog" aria-live="polite">setze a auf (liste 8 3 5 1 6)</div>
+  </div>
+
+  <h2>Aufgaben</h2>
+  <div class="task" data-id="l1">
+    <div class="th"><span class="tag">L1</span><h3>Vorhersage</h3><span class="st"></span></div>
+    <div class="script"><div class="b var">setze <i>a</i> auf <span class="r lst">liste <i>8</i> <i>3</i> <i>5</i> <i>1</i> <i>6</i></span></div><div class="b lst">lösche <i>2</i> aus <span class="r var">a</span></div><div class="b lst">ersetze Element <i>1</i> in <span class="r var">a</span> durch <i>0</i></div><div class="b lst">lösche <i>3</i> aus <span class="r var">a</span></div></div>
+    <div class="q"><label for="l1a">a am Ende (Elemente mit Komma trennen):</label><input type="text" id="l1a" data-a="0,5,6" placeholder="z. B. 1, 2, 3" style="width:12em"></div>
+    <div class="q"><label for="l1b">Länge von a am Ende:</label><input type="text" id="l1b" class="xs" data-a="3"></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Tipp</summary><div>Nach dem ersten Block ist a = (8, 5, 1, 6). Achtung: Danach hat die 1 den Index 3!</div></details>
+  </div>
+
+  <div class="task" data-id="l2">
+    <div class="th"><span class="tag">L2</span><h3>Die Index-Falle</h3><span class="st"></span></div>
+    <p>Aus <span class="mono">farben = (rot, grün, blau, gelb)</span> sollen <b>grün</b> und <b>blau</b> gelöscht werden. Jamie schreibt:</p>
+    <div class="script"><div class="b lst">lösche <i>2</i> aus <span class="r var">farben</span></div><div class="b lst">lösche <i>3</i> aus <span class="r var">farben</span></div></div>
+    <div class="mc" data-a="c"><p>Was steht danach in farben?</p>
+      <label><input type="radio" name="l2a" value="a">(rot, gelb)</label><label><input type="radio" name="l2a" value="b">(rot, grün)</label><label><input type="radio" name="l2a" value="c">(rot, blau)</label></div>
+    <div class="mc" data-a="b"><p>Wie geht es richtig?</p>
+      <label><input type="radio" name="l2b" value="a">lösche 2, dann lösche 4</label><label><input type="radio" name="l2b" value="b">zweimal lösche 2 (oder erst lösche 3, dann lösche 2)</label><label><input type="radio" name="l2b" value="c">ersetze Element 2 und 3 durch ""</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="l3">
+    <div class="th"><span class="tag">L3</span><h3>Wochenplan-Puzzle</h3><span class="st"></span></div>
+    <p>Die AG trifft sich ab sofort nur noch montags, mittwochs, freitags und sonntags. Baue <b>tage</b> mit Löschen und Ersetzen um – möglichst mit <b>3 Blöcken</b>.</p>
+    <div class="cols"><div><div class="rname">tage</div><div id="l3Regal"></div></div><div><div class="rname">Ziel</div><div id="l3Ziel"></div></div></div>
+    <div class="ctrl">
+      <div class="b lst runb">lösche <input type="number" id="l3i" class="xs" value="2" min="1" aria-label="Index zum Löschen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> aus tage <button class="run" id="l3del" aria-label="Block ausführen">▶ ausführen</button></div>
+      <div class="b lst runb">ersetze Element <input type="number" id="l3j" class="xs" value="1" min="1" aria-label="Index zum Ersetzen" style="min-height:30px;padding:2px 6px;border-radius:9px;border:0;color:#1B2130"> durch <select id="l3v" aria-label="neuer Wert" style="min-height:30px;border-radius:9px;border:0;color:#1B2130;background:#fff"><option>Mo</option><option>Di</option><option>Mi</option><option>Do</option><option>Fr</option><option>Sa</option><option>So</option></select> <button class="run" id="l3rep" aria-label="Block ausführen">▶ ausführen</button></div>
+      <button class="btn alt" id="l3r">Neu starten</button>
+    </div>
+    <div class="log" id="l3log">setze tage auf (liste Mo Di Mi Do Fr Sa)</div>
+    <div class="fb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= 4 MEHRDIM ================= -->
+<section class="area" id="mehrdim">
+  <h1>Listen von Listen: Tabellen speichern</h1>
+  <p class="lead">Ein Listenelement kann selbst wieder eine Liste sein. So speichert ein Eintrag mehrere zusammengehörige Werte – zum Beispiel x und y einer Position.</p>
+  <div class="blocks"><div class="script"><div class="b var">setze <i>a</i> auf <span class="r lst">liste <span class="r lst">liste <i>2</i> <i>13</i></span> <span class="r lst">liste <i>4</i> <i>9</i></span> <span class="r lst">liste <i>12</i> <i>7</i></span></span></div></div></div>
+  <div class="lab">
+    <h3>Klick-Tabelle</h3>
+    <p class="muted" style="margin-top:0">In Snap! zeigt ein Rechtsklick auf die Liste auf der Bühne „als Tabelle“. Klicke auf eine Zelle oder eine Zeilennummer.</p>
+    <div class="cols" style="align-items:center">
+      <div class="scroll"><table class="t" id="mTab"></table></div>
+      <div><div class="script" style="min-height:52px"><div id="mExpr" class="r lst" style="filter:none">Element <i>3</i> von <span class="r var">a</span></div></div><p>→ <span class="out" id="mOut" aria-live="polite">(12, 7)</span></p></div>
+    </div>
+  </div>
+  <div class="box merke"><b>Merke: Listen von Listen</b>Listen können andere Listen als Elemente enthalten. So stellt man Tabellen dar: Ein Element der äußeren Liste ist eine <b>Zeile</b>, ein Element der inneren Liste eine <b>Spalte</b> dieser Zeile. Zum Auslesen holt man zuerst die Zeile und dann daraus den Wert: <span class="mono">Element 2 von (Element 3 von a)</span>.</div>
+
+  <h2>Mausbewegung aufzeichnen und abspielen</h2>
+  <p>Klicke auf die Bühne: Jeder Klick hängt eine Liste <span class="mono">(x, y)</span> an <b>positionen</b> an – wie in Snap! mit der Leertaste. „Abspielen“ lässt das Sprite nacheinander zu allen Positionen gleiten und zeichnet die Linien.</p>
+  <div class="stagewrap">
+    <div><svg class="stage" id="stage" viewBox="-240 -180 480 360" role="img" aria-label="Bühne: klicken, um Positionen aufzuzeichnen"></svg>
+      <div class="ctrl"><button class="btn" id="mPlay">Abspielen (Taste p)</button><button class="btn alt" id="mClear">Liste leeren</button></div></div>
+    <div>
+      <div class="blocks" style="margin-top:0">
+        <div class="script"><div class="b ctl hat">Wenn Taste <i>Leertaste</i> gedrückt</div><div class="b lst">füge <span class="r lst">liste <span class="r sen">Maus x</span> <span class="r sen">Maus y</span></span> zu <span class="r var">positionen</span> hinzu</div></div>
+        <div class="script"><div class="b ctl hat">Wenn Taste <i>p</i> gedrückt</div><div class="b pen">wische</div><div class="c lst"><div class="b lst">für jedes <span class="r var" style="filter:none">pos</span> in <span class="r var">positionen</span></div><div class="in"><div class="b mot">gleite <i>1</i> Sek. zu x: <span class="r lst">Element <i>1</i> von <span class="r var">pos</span></span> y: <span class="r lst">Element <i>2</i> von <span class="r var">pos</span></span></div><div class="b pen">Stift runter</div></div><div class="ft"></div></div></div>
+      </div>
+      <div class="rname">positionen</div><div class="scroll"><table class="t" id="mPos"></table></div>
+    </div>
+  </div>
+  <div class="box tipp"><b>Wofür braucht man das?</b>Beim <b>Mousetracking</b> zeichnen Webentwickler auf, wie Besucher die Maus bewegen, um zu prüfen, ob eine Webseite übersichtlich gestaltet ist.</div>
+
+  <h2>Aufgaben</h2>
+  <div class="task" data-id="m1">
+    <div class="th"><span class="tag">M1</span><h3>Ausdrücke auswerten</h3><span class="st"></span></div>
+    <p>Es gilt weiterhin <span class="mono">a = ((2, 13), (4, 9), (12, 7))</span>.</p>
+    <div class="scroll"><table class="t"><tr><th>Ausdruck</th><th>Ergebnis</th></tr>
+      <tr><td>Element 1 von (Element 2 von a)</td><td><input type="text" class="xs" data-a="4" aria-label="Ergebnis 1"></td></tr>
+      <tr><td>Länge von a</td><td><input type="text" class="xs" data-a="3" aria-label="Ergebnis 2"></td></tr>
+      <tr><td>Länge von (Element 1 von a)</td><td><input type="text" class="xs" data-a="2" aria-label="Ergebnis 3"></td></tr>
+      <tr><td>Element 2 von (Element 1 von a) + Element 1 von (Element 3 von a)</td><td><input type="text" class="xs" data-a="25" aria-label="Ergebnis 4"></td></tr></table></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="m2">
+    <div class="th"><span class="tag">M2</span><h3>Die Fahrtroute des Mähroboters</h3><span class="st"></span></div>
+    <p>Bei jeder Berührung der Rasengrenze speichert der Mähroboter seine Position in <b>route</b>. Danach wird an jeder Position gestempelt und der Weg gezeichnet.</p>
+    <div class="stagewrap"><svg class="stage" id="route" viewBox="-240 -180 480 360" role="img" aria-label="Gezeichnete Route des Mähroboters" style="cursor:default"></svg>
+      <div><div class="rname">route</div><div class="scroll"><table class="t" id="rTab"></table></div></div></div>
+    <div class="q"><label for="m2a">Wie viele Positionen sind gespeichert?</label><input type="text" id="m2a" class="xs" data-a="4"></div>
+    <div class="q"><label for="m2b">x-Koordinate der 3. Position:</label><input type="text" id="m2b" class="xs" data-a="-60|−60"></div>
+    <div class="mc" data-a="a"><p>Welcher Ausdruck liefert die y-Koordinate der <b>letzten</b> Position – egal, wie lang die Route ist?</p>
+      <label><input type="radio" name="m2m" value="a">Element 2 von (Element (Länge von route) von route)</label>
+      <label><input type="radio" name="m2m" value="b">Element (Länge von route) von (Element 2 von route)</label>
+      <label><input type="radio" name="m2m" value="c">Element 4 von route</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ================= 5 ÜBUNGEN ================= -->
+<section class="area" id="uebungen">
+  <h1>Übungen und Miniprojekte</h1>
+  <p class="lead">Jetzt kombinierst du alles: Elemente tauschen, eine Liste sortieren, sortiert einfügen – und zum Schluss ein Gedächtnisspiel, das auf einer Liste beruht.</p>
+  <div class="box tipp"><b>So funktioniert der Block-Baukasten</b>Klicke Blöcke aus dem Vorrat in dein Skript, ordne sie mit ↑ ↓ und rücke sie mit ⇥ in Schleifen oder falls-Blöcke ein. <b>▶ Ausführen</b> zeigt Schritt für Schritt, was dein Programm mit der Liste macht – der gerade ausgeführte Block leuchtet gelb. Kommst du nicht weiter, spielt <b>Lösung zeigen</b> die Musterlösung vor.</div>
+
+  <div class="task" data-id="u1">
+    <div class="th"><span class="tag">U1</span><h3>Zwei Elemente tauschen</h3><span class="st"></span></div>
+    <p>Element i und Element j einer Liste sollen ihre Plätze tauschen. Direkt geht das nicht – sonst wäre ein Wert verloren. Man braucht eine <b>Hilfsvariable</b> als Zwischenspeicher. Baue den Block aus den vorgegebenen Blöcken (einer ist zu viel) und führe ihn aus: Du siehst, wie sich die Liste und die Variable <b>hilf</b> bei jedem Schritt verändern.</p>
+    <div class="bld" id="bU1"></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="u2">
+    <div class="th"><span class="tag">U2</span><h3>Bubble-Sort von Hand</h3><span class="st"></span></div>
+    <p>Bubble-Sort vergleicht immer zwei <b>benachbarte</b> Elemente und tauscht sie, wenn sie in der falschen Reihenfolge stehen. Nach jedem Durchlauf ist das größte noch unsortierte Element ganz hinten (grün) – es „steigt auf wie eine Blase“. Entscheide bei jedem blauen Paar:</p>
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <p id="bInfo" aria-live="polite" style="font-weight:700"></p>
+    <div class="act"><button class="btn" id="bSwap">Tauschen</button><button class="btn alt" id="bKeep">Nicht tauschen</button><button class="btn alt" id="bNew">Neue Liste</button></div>
+    <div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>So sieht es in Snap! aus</summary><div>Äußere Schleife: <b>wiederhole (Länge von liste) mal</b>; innen: <b>für j = 1 bis Länge − 1</b>: falls Element j &gt; Element j+1 → <b>tausche j und j+1</b>. Verbesserung: Abbrechen, sobald ein Durchlauf ohne Tausch auskommt, und den sortierten Teil hinten auslassen – genau so arbeitet der Trainer hier.</div></details>
+  </div>
+
+  <div class="task" data-id="ub2">
+    <div class="th"><span class="tag">U3</span><h3>Bubble-Sort mit Blöcken programmieren</h3><span class="st"></span></div>
+    <p>Jetzt programmierst du, was du eben von Hand gemacht hast. Der Block <b>tausche</b> ist der aus U1. Setze die Blöcke zusammen, rücke sie richtig ein und beobachte beim Ausführen die Säulen: Blau = wird verglichen, Gelb = wird gerade getauscht. Dein Skript wird zusätzlich mit weiteren Testlisten geprüft.</p>
+    <div class="bld" id="bUB2"></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="u3">
+    <div class="th"><span class="tag">U4</span><h3>Sortiert einfügen</h3><span class="st"></span></div>
+    <p>In die bereits sortierte Liste <span class="mono">s = (3, 7, 12, 18, 25)</span> soll eine neue Zahl so eingefügt werden, dass die Liste sortiert bleibt. Idee: Merke dir die Position des <b>letzten</b> Elements, das kleiner ist als die neue Zahl, und füge an der <b>nächsten</b> Position ein.</p>
+    <div class="scroll"><table class="t"><tr><th>neue Zahl</th><th>letzter Index mit kleinerem Element</th><th>füge … als Index … in s ein</th></tr>
+      <tr><td>15</td><td><input type="text" class="xs" data-a="3" aria-label="15 letzter kleinerer Index"></td><td><input type="text" class="xs" data-a="4" aria-label="15 Einfügeindex"></td></tr>
+      <tr><td>30</td><td><input type="text" class="xs" data-a="5" aria-label="30 letzter kleinerer Index"></td><td><input type="text" class="xs" data-a="6" aria-label="30 Einfügeindex"></td></tr>
+      <tr><td>1</td><td><input type="text" class="xs" data-a="0" aria-label="1 letzter kleinerer Index"></td><td><input type="text" class="xs" data-a="1" aria-label="1 Einfügeindex"></td></tr></table></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>Tipp</summary><div>Gibt es kein kleineres Element, bleibt die Merk-Variable auf ihrem Startwert 0 – dann wird an Index 1 eingefügt.</div></details>
+  </div>
+
+  <div class="task" data-id="ub3">
+    <div class="th"><span class="tag">U5</span><h3>Sortiert einfügen mit Blöcken programmieren</h3><span class="st"></span></div>
+    <p>Baue das Skript, das <b>neu</b> an der richtigen Stelle in die sortierte Liste <b>s</b> einfügt. Beim Ausführen siehst du, wie <b>i</b> durch die Liste wandert und <b>pos</b> sich das letzte kleinere Element merkt. Probiere alle drei Testfälle aus – geprüft werden immer alle.</p>
+    <div class="bld" id="bUB3"></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="u4">
+    <div class="th"><span class="tag">U6</span><h3>Miniprojekt Simon – das Gedächtnisspiel</h3><span class="st"></span></div>
+    <p>Der Computer spielt eine Folge von Farben vor, du spielst sie nach. Nach jeder richtigen Runde kommt eine zufällige Farbe hinzu. Die Folge ist eine <b>Liste</b>, der Spielzustand steht in einer <b>Variablen</b>. Erreiche eine Folge der Länge <b>5</b>!</p>
+    <div class="cols" style="align-items:start">
+      <div><div class="simon" id="simon">
+        <button class="pad p1" data-n="1" aria-label="Rot (1)" disabled>1</button><button class="pad p2" data-n="2" aria-label="Grün (2)" disabled>2</button>
+        <button class="pad p3" data-n="3" aria-label="Blau (3)" disabled>3</button><button class="pad p4" data-n="4" aria-label="Gelb (4)" disabled>4</button></div>
+        <button class="btn" id="sStart">Spiel starten</button></div>
+      <div>
+        <p>zustand = <span class="state" id="sState">–</span></p>
+        <p>erwartet = Element <span class="state" id="sIdx">–</span> von folge</p>
+        <div class="rname">folge</div><div id="sRegal"></div>
+        <p class="muted" style="font-size:14px">Die Tasten reagieren nur im Zustand <b>nachspielen</b> – sonst würde ein Klick während des Vorspielens das Programm durcheinanderbringen.</p>
+      </div>
+    </div>
+    <div class="fb" aria-live="polite"></div>
+    <details class="tip"><summary>So baust du Simon in Snap!</summary><div>Vier Sprites (Kostüme „aktiv“ und „passiv“) senden beim Anklicken ihre Nummer. Eine Prozedur <b>leuchte (n)</b> lässt Taste n aufleuchten und spielt ihren Ton. Eine zweite Prozedur hängt mit „füge (Zufallszahl 1 bis 4) zu folge hinzu“ einen Ton an und spielt die ganze Folge mit „für jedes“ vor. Das Steuerskript vergleicht jede Eingabe mit <b>Element erwartet von folge</b>. Erweiterung: Mit wachsender Folge werden die Töne schneller.</div></details>
+  </div>
+
+  <div class="task" data-id="ub4">
+    <div class="th"><span class="tag">U7</span><h3>Simon: die Prozedur „neue Runde“ programmieren</h3><span class="st"></span></div>
+    <p>Diese Prozedur startet jede Runde: Sie hängt einen zufälligen Ton an <b>folge</b> an, spielt die ganze Folge vor und schaltet dann aufs Nachspielen um. Die Folge (2, 4) stammt aus den vorigen Runden. Achte darauf, dass die Tasten während des Vorspielens gesperrt sind!</p>
+    <div class="bld" id="bUB4"></div><div class="fb" aria-live="polite"></div>
+  </div>
+
+  <div class="task" data-id="u5">
+    <div class="th"><span class="tag">U8</span><h3>Abschlussquiz</h3><span class="st"></span></div>
+    <div class="mc" data-a="b"><p>1. a = (5, 6, 7). Was ist a nach „füge 4 als 1 in a ein“?</p><label><input type="radio" name="q1" value="a">(4, 6, 7)</label><label><input type="radio" name="q1" value="b">(4, 5, 6, 7)</label><label><input type="radio" name="q1" value="c">(5, 6, 7, 4)</label></div>
+    <div class="mc" data-a="c"><p>2. Welcher Block verändert die Länge einer Liste <b>nicht</b>?</p><label><input type="radio" name="q2" value="a">lösche 1 aus a</label><label><input type="radio" name="q2" value="b">füge 3 zu a hinzu</label><label><input type="radio" name="q2" value="c">ersetze Element 1 in a durch 3</label></div>
+    <div class="mc" data-a="a"><p>3. Welche Schleife liefert dir direkt den Wert jedes Elements, ohne Index?</p><label><input type="radio" name="q3" value="a">für jedes element in a</label><label><input type="radio" name="q3" value="b">für i = 1 bis 10</label><label><input type="radio" name="q3" value="c">wiederhole bis ist a leer?</label></div>
+    <div class="mc" data-a="b"><p>4. Wie viele Zeilen hat die Tabelle zu ((1, 2, 3), (4, 5, 6))?</p><label><input type="radio" name="q4" value="a">3</label><label><input type="radio" name="q4" value="b">2</label><label><input type="radio" name="q4" value="c">6</label></div>
+    <div class="mc" data-a="c"><p>5. Warum braucht man beim Tauschen eine Hilfsvariable?</p><label><input type="radio" name="q5" value="a">Weil Snap! sonst die Liste löscht.</label><label><input type="radio" name="q5" value="b">Weil Listen nur zwei Elemente haben dürfen.</label><label><input type="radio" name="q5" value="c">Weil beim ersten Ersetzen der alte Wert überschrieben würde.</label></div>
+    <div class="act"><button class="btn chk">Prüfen</button></div><div class="fb" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Listen-Werkstatt · Informatik 11 (spät beginnend) · Inhalte nach <a href="https://info-am-gym.de/algo/5_listen.html">info-am-gym.de – Algorithmik: Listen</a>; Aufgaben neu erstellt. <button class="btn alt" id="resetAll" style="margin-left:8px;min-height:36px;padding:4px 12px">Fortschritt zurücksetzen</button></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=x=>Array.isArray(x)?'('+x.map(fmt).join(', ')+')':x===true?'wahr':x===false?'falsch':String(x);
+const regal=(arr,hl,neu,marks,fl)=>`<div class="regal">${arr.length?arr.map((x,i)=>`<div class="fach${hl===i+1?' hl':''}${neu===i+1?' neu':''}${(Array.isArray(fl)?fl.includes(i+1):fl===i+1)?' fl':''}">${marks?`<span class="mk">${esc(marks[i+1]||'')}</span>`:''}<span class="val">${esc(fmt(x))}</span><span class="idx">${i+1}</span></div>`).join(''):'<span class="leer">leere Liste</span>'}</div>`;
+const num=v=>{const t=String(v).trim().replace(',','.');return t!==''&&!isNaN(t)?Number(t):String(v).trim()};
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Fortschritt */
+let P={};try{P=JSON.parse(localStorage.getItem('listen-werkstatt-v1'))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('listen-werkstatt-v1',JSON.stringify(P))}catch(e){}};
+const allTasks=[...document.querySelectorAll('.task')];
+function solve(id,msg){P[id]=1;save();const t=document.querySelector(`.task[data-id="${id}"]`);if(t){t.classList.add('solved');t.querySelector('.st').textContent='✓ gelöst';const fb=t.querySelector(':scope>.fb');if(fb&&msg){fb.className='fb good';fb.textContent=msg}}updProg()}
+function updProg(){const n=allTasks.filter(t=>P[t.dataset.id]).length;$('progbar').style.width=(100*n/allTasks.length)+'%';
+ document.querySelectorAll('nav.tabs a').forEach(a=>{const ts=[...document.querySelectorAll(a.getAttribute('href')+' .task')];a.querySelector('.ck').textContent=ts.length&&ts.every(t=>P[t.dataset.id])?'✓':''})}
+allTasks.forEach(t=>{if(P[t.dataset.id]){t.classList.add('solved');t.querySelector('.st').textContent='✓ gelöst'}});
+
+/* Generische Prüfung */
+const normA=s=>String(s).toLowerCase().replace(/\s+/g,'').replace(/−/g,'-');
+function checkTask(t){let ok=0,all=0;
+ t.querySelectorAll('[data-a]').forEach(f=>{all++;let v;
+  if(f.classList.contains('mc')){const r=f.querySelector('input:checked');v=r?r.value:''}else v=f.value;
+  const alts=f.dataset.a.split('|').map(normA),nv=normA(v),good=nv!==''&&(alts.includes(nv)||alts.includes(nv.replace(/,(?=\d)/g,'.'))&&!f.dataset.a.includes(','));
+  if(good)ok++;f.classList.toggle('ok',good);f.classList.toggle('bad',!good)});
+ const fb=t.querySelector(':scope>.fb');
+ if(ok===all)solve(t.dataset.id,'Alles richtig – stark!');
+ else{fb.className='fb no';fb.textContent=`${ok} von ${all} richtig. Rot markierte Antworten noch einmal prüfen.`}}
+document.querySelectorAll('.task .chk').forEach(b=>b.addEventListener('click',()=>checkTask(b.closest('.task'))));
+
+/* Reiter */
+const AREAS=['start','einfuegen','zugriff','loeschen','mehrdim','uebungen'];
+function route(){const h=location.hash.slice(1),id=AREAS.includes(h)?h:'start';
+ document.querySelectorAll('section.area').forEach(s=>s.classList.toggle('on',s.id===id));
+ document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ window.scrollTo(0,0)}
+addEventListener('hashchange',route);
+
+/* 0 Start */
+const temps0=[14,17,12,19,16,11,16];
+function hero(){const i=parseInt($('hI').value,10);const ok=i>=1&&i<=temps0.length;$('heroRegal').innerHTML=regal(temps0,ok?i:0);$('hOut').textContent=ok?temps0[i-1]:'Fehler: kein Fach '+(isNaN(i)?'':i)}
+$('hI').addEventListener('input',hero);hero();
+$('s1Regal').innerHTML=regal(['Apfel',7,true,'Mo',3.5]);
+
+/* 1 Einfügen – Labor */
+let ea=[3,8,15];
+const eDraw=n=>{$('eRegal').innerHTML=regal(ea,0,n)};
+const eLog=t=>{$('eLog').innerHTML=esc(t)+'<br>'+$('eLog').innerHTML};
+$('eAdd').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const v=num($('eV1').value);ea.push(v);eDraw(ea.length);eLog(`füge ${fmt(v)} zu a hinzu`)});
+$('eIns').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const v=num($('eV2').value);let i=parseInt($('eI').value,10);if(!(i>=1)){eLog('Index muss mindestens 1 sein');return}if(i>ea.length+1)i=ea.length+1;ea.splice(i-1,0,v);eDraw(i);eLog(`füge ${fmt(v)} als ${i} in a ein`)});
+$('eReset').addEventListener('click',()=>{ea=[3,8,15];eDraw();eLog('setze a auf (liste 3 8 15)')});eDraw();
+
+/* E2 Puzzle */
+const E2Z=['A','B','C','D','E'];let e2=['B','D'],e2n=0;
+const e2Draw=n=>{$('e2Regal').innerHTML=regal(e2,0,n);$('e2Ziel').innerHTML=regal(E2Z)};
+function e2Check(){if(e2.join()===E2Z.join()){solve('e2',e2n<=3?`Geschafft mit ${e2n} Blöcken – optimal!`:`Geschafft mit ${e2n} Blöcken. Es geht auch mit 3 – probier's nochmal mit „Neu starten“.`)}
+ else if(e2.length>=5){const fb=document.querySelector('.task[data-id="e2"]>.fb');fb.className='fb no';fb.textContent='Die Liste ist voll, stimmt aber nicht mit dem Ziel überein. Neu starten!'}}
+$('e2add').addEventListener('click',()=>{e2.push($('e2v').value);e2n++;e2Draw(e2.length);$('e2log').innerHTML+=`<br>füge ${esc($('e2v').value)} zu liste1 hinzu`;e2Check()});
+$('e2ins').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;let i=parseInt($('e2i').value,10);if(!(i>=1))return;if(i>e2.length+1)i=e2.length+1;e2.splice(i-1,0,$('e2v').value);e2n++;e2Draw(i);$('e2log').innerHTML+=`<br>füge ${esc($('e2v').value)} als ${i} in liste1 ein`;e2Check()});
+$('e2r').addEventListener('click',()=>{e2=['B','D'];e2n=0;e2Draw();$('e2log').textContent='setze liste1 auf (liste B D)';const fb=document.querySelector('.task[data-id="e2"]>.fb');fb.textContent=''});e2Draw();
+
+/* 2 Zugriff */
+$('zRegal').innerHTML=regal(temps0);
+function zq(){const q=$('zQ').value,arg=$('zArg').value;$('zArg').hidden=q==='len'||q==='empty';let r,hl=0;
+ if(q==='el'){const i=parseInt(arg,10);if(i>=1&&i<=temps0.length){r=temps0[i-1];hl=i}else r='Fehler: Index außerhalb'}
+ else if(q==='len')r=temps0.length;else if(q==='has'){r=temps0.includes(num(arg))?'wahr':'falsch';const k=temps0.indexOf(num(arg));hl=k+1}else r='falsch';
+ $('zOut').textContent=r;$('zRegal').innerHTML=regal(temps0,hl)}
+$('zQ').addEventListener('change',zq);$('zArg').addEventListener('input',zq);zq();
+let zi=0;const zw=()=>{$('zWalk').innerHTML=regal(temps0,zi);$('zStepOut').textContent=zi?`i = ${zi} → sage ${temps0[zi-1]}`:'i = –'};
+$('zStep').addEventListener('click',()=>{zi=zi>=temps0.length?0:zi+1;if(!zi)$('zStepOut').textContent='Schleife beendet';zw();if(!zi)$('zStepOut').textContent='Schleife beendet (i > Länge)'});
+$('zStepR').addEventListener('click',()=>{zi=0;zw()});zw();
+$('z1Regal').innerHTML=regal([5,12,7,3,9]);
+$('z3sort').addEventListener('click',()=>{$('z3s').innerHTML='<div class="rname">temps sortiert</div>'+regal([...temps0].sort((a,b)=>a-b),4)});
+
+/* 3 Löschen – Labor */
+let la=[8,3,5,1,6];
+const lDraw=()=>{$('lRegal').innerHTML=regal(la)};
+const lLog=t=>{$('lLog').innerHTML=esc(t)+'<br>'+$('lLog').innerHTML};
+$('lDel').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const i=parseInt($('lI1').value,10);if(!(i>=1&&i<=la.length)){lLog(`Fehler: a hat kein Element ${$('lI1').value}`);return}la.splice(i-1,1);lDraw();lLog(`lösche ${i} aus a`)});
+$('lRep').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const i=parseInt($('lI2').value,10),v=num($('lV').value);if(!(i>=1&&i<=la.length)){lLog(`Fehler: a hat kein Element ${$('lI2').value}`);return}la[i-1]=v;$('lRegal').innerHTML=regal(la,i);lLog(`ersetze Element ${i} in a durch ${fmt(v)}`)});
+$('lReset').addEventListener('click',()=>{la=[8,3,5,1,6];lDraw();lLog('setze a auf (liste 8 3 5 1 6)')});lDraw();
+
+/* L3 Puzzle */
+const L3S=['Mo','Di','Mi','Do','Fr','Sa'],L3Z=['Mo','Mi','Fr','So'];let l3=[...L3S],l3n=0;
+const l3Draw=h=>{$('l3Regal').innerHTML=regal(l3,h);$('l3Ziel').innerHTML=regal(L3Z)};
+const l3fb=()=>document.querySelector('.task[data-id="l3"]>.fb');
+function l3Check(){if(l3.join()===L3Z.join())solve('l3',l3n<=3?`Geschafft mit ${l3n} Blöcken – optimal!`:`Geschafft mit ${l3n} Blöcken. Mit 3 geht es auch – findest du den Weg?`);else if(l3.length<4){l3fb().className='fb no';l3fb().textContent='Zu viel gelöscht – Neu starten!'}}
+$('l3del').addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;const i=parseInt($('l3i').value,10);if(!(i>=1&&i<=l3.length))return;$('l3log').innerHTML+=`<br>lösche ${i} aus tage`;l3.splice(i-1,1);l3n++;l3Draw();l3Check()});
+$('l3rep').addEventListener('click',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='OPTION')return;const i=parseInt($('l3j').value,10);if(!(i>=1&&i<=l3.length))return;l3[i-1]=$('l3v').value;l3n++;$('l3log').innerHTML+=`<br>ersetze Element ${i} in tage durch ${esc($('l3v').value)}`;l3Draw(i);l3Check()});
+$('l3r').addEventListener('click',()=>{l3=[...L3S];l3n=0;l3Draw();$('l3log').textContent='setze tage auf (liste Mo Di Mi Do Fr Sa)';l3fb().textContent=''});l3Draw();
+
+/* 4 Mehrdim – Klick-Tabelle */
+const MA=[[2,13],[4,9],[12,7]];
+$('mTab').innerHTML='<tr><th></th><th>1</th><th>2</th></tr>'+MA.map((r,i)=>`<tr><th><button class="btn alt" style="min-height:36px;padding:2px 12px" data-row="${i+1}" aria-label="Zeile ${i+1}">${i+1}</button></th>${r.map((v,j)=>`<td class="cell" tabindex="0" data-r="${i+1}" data-c="${j+1}">${v}</td>`).join('')}</tr>`).join('');
+function mSel(r,c){document.querySelectorAll('#mTab .cell').forEach(x=>x.classList.toggle('hl',+x.dataset.r===r&&(!c||+x.dataset.c===c)));
+ const inner=`Element <i>${r}</i> von <span class="r var">a</span>`;
+ $('mExpr').innerHTML=c?`Element <i>${c}</i> von <span class="r lst">${inner}</span>`:inner;$('mOut').textContent=c?MA[r-1][c-1]:fmt(MA[r-1])}
+$('mTab').addEventListener('click',e=>{const c=e.target.closest('.cell'),b=e.target.closest('[data-row]');if(c)mSel(+c.dataset.r,+c.dataset.c);else if(b)mSel(+b.dataset.row,0)});
+$('mTab').addEventListener('keydown',e=>{const c=e.target.closest('.cell');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();mSel(+c.dataset.r,+c.dataset.c)}});
+mSel(3,0);
+
+/* Bühne: Aufzeichnen und Abspielen */
+const NS='http://www.w3.org/2000/svg';let pos=[],playing=false;
+const stage=$('stage');
+function grid(){return `<g stroke="#e6e9ef" stroke-width="1">${[-180,-120,-60,60,120,180].map(x=>`<line x1="${x}" y1="-180" x2="${x}" y2="180"/>`).join('')}${[-120,-60,60,120].map(y=>`<line x1="-240" y1="${y}" x2="240" y2="${y}"/>`).join('')}</g><line x1="-240" y1="0" x2="240" y2="0" stroke="#c9ced8"/><line x1="0" y1="-180" x2="0" y2="180" stroke="#c9ced8"/>`}
+const sprite=(x,y)=>`<g id="spr" transform="translate(${x},${-y})"><path d="M-12 -9 L14 0 L-12 9 L-6 0 Z" fill="#D94D11"/></g>`;
+function stDraw(line){stage.innerHTML=grid()+(line||'')+pos.map((p,i)=>`<circle cx="${p[0]}" cy="${-p[1]}" r="5" fill="#2F6FE0"/><text x="${p[0]+8}" y="${-p[1]-8}" font-size="13" fill="#1B2130" font-family="Atkinson Hyperlegible,sans-serif">${i+1}</text>`).join('')+sprite(0,0);
+ $('mPos').innerHTML=pos.length?'<tr><th></th><th>1 (x)</th><th>2 (y)</th></tr>'+pos.map((p,i)=>`<tr><th>${i+1}</th><td>${p[0]}</td><td>${p[1]}</td></tr>`).join(''):'<tr><td class="muted">leere Liste – klicke auf die Bühne</td></tr>'}
+stage.addEventListener('click',e=>{if(playing)return;const pt=stage.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const p=pt.matrixTransform(stage.getScreenCTM().inverse());pos.push([Math.round(p.x),Math.round(-p.y)]);stDraw()});
+function play(){if(playing||!pos.length)return;playing=true;let k=0,from=[0,0],t0=null;const pts=[];
+ const step=ts=>{if(t0===null)t0=ts;const dur=reduced?1:600,f=Math.min(1,(ts-t0)/dur),to=pos[k],x=from[0]+(to[0]-from[0])*f,y=from[1]+(to[1]-from[1])*f;
+  const done=pts.length?`<polyline points="${pts.map(p=>p[0]+','+(-p[1])).join(' ')} ${x},${-y}" fill="none" stroke="#0E9A6C" stroke-width="3"/>`:'';
+  stDraw(done);$('spr').setAttribute('transform',`translate(${x},${-y})`);
+  if(f>=1){pts.push(to);from=to;k++;t0=null;if(k>=pos.length){playing=false;stDraw(`<polyline points="${pts.map(p=>p[0]+','+(-p[1])).join(' ')}" fill="none" stroke="#0E9A6C" stroke-width="3"/>`);$('spr').setAttribute('transform',`translate(${to[0]},${-to[1]})`);return}}
+  requestAnimationFrame(step)};
+ pts.push([0,0]);requestAnimationFrame(step)}
+$('mPlay').addEventListener('click',play);$('mClear').addEventListener('click',()=>{if(!playing){pos=[];stDraw()}});
+addEventListener('keydown',e=>{if(e.key==='p'&&location.hash==='#mehrdim'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))play()});
+stDraw();
+
+/* M2 Route */
+const RT=[[0,0],[120,80],[-60,140],[-200,-30]];
+$('route').innerHTML=grid()+`<polyline points="${RT.map(p=>p[0]+','+(-p[1])).join(' ')}" fill="none" stroke="#0E9A6C" stroke-width="3"/>`+RT.map((p,i)=>`<rect x="${p[0]-9}" y="${-p[1]-9}" width="18" height="18" rx="4" fill="#D94D11"/><text x="${p[0]+12}" y="${-p[1]-12}" font-size="14" fill="#1B2130" font-family="Atkinson Hyperlegible,sans-serif">${i+1}</text>`).join('');
+$('rTab').innerHTML='<tr><th></th><th>1 (x)</th><th>2 (y)</th></tr>'+RT.map((p,i)=>`<tr><th>${i+1}</th><td>${p[0]}</td><td>${p[1]}</td></tr>`).join('');
+
+
+/* U2 Bubble-Sort */
+let B;function bNew(arr){B={a:arr||[5,2,8,1,4],j:0,pass:0,sw:false,swaps:0,err:0,done:false};bDraw()}
+function bDraw(){const n=B.a.length,mx=Math.max(...B.a);$('bars').innerHTML=B.a.map((v,i)=>`<div class="bar${B.done||i>=n-B.pass?' done':(i===B.j||i===B.j+1)?' cmp':''}" style="height:${20+80*v/mx}%">${v}</div>`).join('');
+ $('bInfo').textContent=B.done?`Sortiert! Durchläufe: ${B.pass+1}, Vertauschungen: ${B.swaps}, Fehlentscheidungen: ${B.err}`:`Durchlauf ${B.pass+1}: Vergleiche Element ${B.j+1} (${B.a[B.j]}) und Element ${B.j+2} (${B.a[B.j+1]}) – ${B.a.join(', ')}`;
+ $('bSwap').disabled=$('bKeep').disabled=B.done}
+function bAct(swap){if(B.done)return;const need=B.a[B.j]>B.a[B.j+1],fb=document.querySelector('.task[data-id="u2"]>.fb');
+ if(swap!==need){B.err++;fb.className='fb no';fb.textContent=need?`${B.a[B.j]} > ${B.a[B.j+1]} – die beiden stehen falsch herum.`:`${B.a[B.j]} ≤ ${B.a[B.j+1]} – hier ist die Reihenfolge schon richtig.`;return}
+ fb.textContent='';if(swap){[B.a[B.j],B.a[B.j+1]]=[B.a[B.j+1],B.a[B.j]];B.swaps++;B.sw=true}
+ B.j++;const n=B.a.length;if(B.j>=n-1-B.pass){if(!B.sw||B.pass>=n-2){B.done=true}else{B.pass++;B.j=0;B.sw=false}}
+ bDraw();if(B.done)solve('u2',B.err?`Fertig sortiert – mit ${B.err} Fehlentscheidung(en). Versuch es mit „Neue Liste“ fehlerfrei!`:'Fehlerfrei sortiert – du hast Bubble-Sort verstanden!')}
+$('bSwap').addEventListener('click',()=>bAct(true));$('bKeep').addEventListener('click',()=>bAct(false));
+$('bNew').addEventListener('click',()=>{const a=[];while(a.length<6){const r=1+Math.floor(Math.random()*20);if(!a.includes(r))a.push(r)}bNew(a);document.querySelector('.task[data-id="u2"]>.fb').textContent=''});bNew();
+
+/* U4 Simon */
+let S={folge:[],zustand:'–',idx:0},ac=null;const FREQ=[0,329.63,261.63,220,164.81];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function tone(n,ms){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=FREQ[n];o.type='triangle';g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+ms/1000)}catch(e){}}
+async function lite(n,ms){const p=document.querySelector(`.pad[data-n="${n}"]`);p.classList.add('lit');tone(n,ms);await sleep(ms);p.classList.remove('lit')}
+function sDraw(){$('sState').textContent=S.zustand;$('sIdx').textContent=S.zustand==='nachspielen'?S.idx:'–';$('sRegal').innerHTML=regal(S.folge,S.zustand==='nachspielen'?S.idx:0);
+ document.querySelectorAll('.pad').forEach(p=>p.disabled=S.zustand!=='nachspielen')}
+async function vorspielen(){S.folge.push(1+Math.floor(Math.random()*4));S.zustand='vorspielen';S.idx=0;sDraw();await sleep(600);
+ const ms=Math.max(260,600-S.folge.length*40);for(const n of S.folge){await lite(n,ms);await sleep(150)}S.zustand='nachspielen';S.idx=1;sDraw()}
+document.querySelectorAll('.pad').forEach(p=>p.addEventListener('click',async()=>{if(S.zustand!=='nachspielen')return;const n=+p.dataset.n;lite(n,220);const fb=document.querySelector('.task[data-id="u4"]>.fb');
+ if(n===S.folge[S.idx-1]){S.idx++;sDraw();if(S.idx>S.folge.length){if(S.folge.length>=5)solve('u4',`Folge der Länge ${S.folge.length} geschafft – Miniprojekt gelöst! Du kannst weiterspielen.`);else{fb.className='fb good';fb.textContent=`Runde ${S.folge.length} geschafft!`}S.zustand='vorspielen';sDraw();await sleep(500);vorspielen()}}
+ else{S.zustand='gameover';sDraw();fb.className='fb no';fb.textContent=`gameover – erwartet war ${S.folge[S.idx-1]} (Element ${S.idx} von folge). Erreichte Länge: ${S.folge.length-1}.`}}));
+$('sStart').addEventListener('click',()=>{S={folge:[],zustand:'–',idx:0};document.querySelector('.task[data-id="u4"]>.fb').textContent='';vorspielen()});sDraw();
+
+/* ===== Block-Baukasten mit Ausführung (Übungen) ===== */
+const SPEED={langsam:900,mittel:450,schnell:120};
+const chip=(n,v)=>`<span class="chip"><b>${esc(n)}</b> = ${esc(v===undefined?'–':fmt(v))}</span>`;
+const need=(env,name,where)=>{if(env.v[name]===undefined)throw new Error(`Die Variable ${name} hat hier keinen Wert – ${where}`);return env.v[name]};
+function* ex(nodes,env){for(const n of nodes){if(++env.steps>4000)throw new Error('Mehr als 4000 Schritte – läuft eine Schleife endlos?');
+ const d=env.D[n.id];if(d.c){yield* d.run(env,n,ex)}else{d.run(env);yield n.i}}}
+
+function Builder(cfg){
+ const root=$(cfg.el),task=root.closest('.task'),D=cfg.defs;
+ let pool=[...cfg.pool],prog=[],run=null,timer=null,viaSol=false,act=-1,env=null;
+ root.innerHTML=`<div class="cols"><div><div class="rname">Blockvorrat (Klick fügt hinzu)</div><div class="pool"></div></div>
+  <div><div class="rname">${cfg.title}</div><div class="prog2"></div>${cfg.flat?'':'<p class="muted" style="font-size:14px;margin-bottom:0">Mit ⇥ rückst du einen Block in den C-Block darüber ein, mit ⇤ wieder heraus. Ein Klick auf einen Block legt ihn zurück.</p>'}</div></div>
+  ${cfg.ctrl||''}<div class="viz" aria-live="polite"></div>
+  <div class="act"><button class="btn" data-a="run">▶ Ausführen</button><button class="btn alt" data-a="step">Einzelschritt</button><button class="btn alt" data-a="stop">↺ Zurücksetzen</button>
+  <label class="spd">Tempo <select class="f" data-a="spd"><option value="langsam">langsam</option><option value="mittel" selected>mittel</option><option value="schnell">schnell</option></select></label>
+  <button class="btn alt" data-a="sol">Lösung zeigen</button><button class="btn alt" data-a="clear">Skript leeren</button></div>`;
+ const poolEl=root.querySelector('.pool'),progEl=root.querySelector('.prog2'),viz=root.querySelector('.viz'),spd=root.querySelector('[data-a="spd"]');
+ const fbEl=()=>task.querySelector(':scope>.fb');
+ const msg=(t,good)=>{const f=fbEl();f.className='fb '+(good?'good':'no');f.textContent=t};
+ const freshEnv=c=>{const e=cfg.init(c);e.D=D;e.steps=0;e.flash=0;e.cmp=0;return e};
+ function draw(){
+  poolEl.innerHTML=pool.map(k=>`<button class="pb b ${D[k].cls}" data-k="${k}">${D[k].h}</button>`).join('')||'<span class="muted">leer</span>';
+  progEl.innerHTML=prog.map((p,i)=>`<div class="prow${p.ind?' nest':''}${act===i?' on':''}" style="margin-left:${p.ind*26}px"><button class="pb b ${D[p.id].cls}" data-q="${i}" title="zurück in den Vorrat">${D[p.id].c?'⊐ ':''}${D[p.id].h}</button>${cfg.flat?'':`<span class="ind"><button class="mini" data-l="${i}" aria-label="Block ${i+1} ausrücken">⇤</button><button class="mini" data-r="${i}" aria-label="Block ${i+1} einrücken">⇥</button></span>`}<span class="ind"><button class="mini" data-u="${i}" aria-label="Block ${i+1} nach oben">↑</button><button class="mini" data-d="${i}" aria-label="Block ${i+1} nach unten">↓</button></span></div>`).join('')||'<span class="muted">Noch leer – klicke links auf Blöcke.</span>';
+  viz.innerHTML=cfg.view(env||freshEnv(),act);
+  root.classList.toggle('busy',!!run)}
+ function parse(){const top={kids:[]},st=[{ind:-1,node:top}];
+  for(let i=0;i<prog.length;i++){const p=prog[i],prev=prog[i-1],max=prev?prev.ind+(D[prev.id].c?1:0):0;
+   if(p.ind>max)return{err:`Block ${i+1} ist zu weit eingerückt – einrücken geht nur unter einen C-Block.`};
+   while(st[st.length-1].ind>=p.ind)st.pop();
+   const n={id:p.id,i,kids:[]};st[st.length-1].node.kids.push(n);if(D[p.id].c)st.push({ind:p.ind,node:n})}
+  return{tree:top.kids}}
+ function runSilent(c){const pr=parse();if(pr.err)return{err:pr.err};const e=freshEnv(c);e.silent=true;try{const g=ex(pr.tree,e);while(!g.next().done){}}catch(x){return{err:x.message,env:e}}return{env:e}}
+ function stopTimer(){clearTimeout(timer);timer=null}
+ function finish(err){stopTimer();run=null;act=-1;draw();
+  if(err){msg(err,false);return}
+  const r=cfg.check(env,runSilent);
+  if(!r.ok){msg(r.msg,false);return}
+  if(viaSol)msg('So arbeitet die Musterlösung. Klicke auf „Skript leeren“ und baue sie selbst nach, um die Aufgabe abzuschließen.',true);
+  else solve(task.dataset.id,r.msg)}
+ function stepOnce(){
+  if(!run){if(!prog.length){msg('Dein Skript ist noch leer.',false);return false}
+   const pr=parse();if(pr.err){msg(pr.err,false);return false}
+   env=freshEnv(cfg.caseVal?cfg.caseVal():undefined);env.live=true;run={g:ex(pr.tree,env)};fbEl().textContent=''}
+  env.flash=0;env.lit=0;let r;
+  try{r=run.g.next()}catch(e){finish(e.message);return false}
+  if(r.done){finish();return false}
+  act=r.value;draw();return true}
+ function auto(){if(stepOnce())timer=setTimeout(auto,SPEED[spd.value])}
+ function reset(){stopTimer();run=null;act=-1;env=null;draw()}
+ function edited(){viaSol=false;reset()}
+ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.a==='run'){if(timer)return;if(!run)reset();auto();return}
+  if(d.a==='step'){stopTimer();stepOnce();return}
+  if(d.a==='stop'){reset();fbEl().textContent='';return}
+  if(d.a==='clear'){pool=[...cfg.pool];prog=[];edited();fbEl().textContent='';return}
+  if(d.a==='sol'){prog=cfg.sol.map(([id,ind])=>({id,ind}));pool=cfg.pool.filter(k=>!cfg.sol.some(s=>s[0]===k));reset();viaSol=true;auto();return}
+  if(run)return;
+  if(d.k){const last=prog[prog.length-1];pool=pool.filter(x=>x!==d.k);prog.push({id:d.k,ind:last?last.ind+(D[last.id].c?1:0):0});edited();return}
+  const i=+(d.q??d.l??d.r??d.u??d.d);if(isNaN(i))return;
+  if(d.q!==undefined){pool.push(prog[i].id);prog.splice(i,1)}
+  else if(d.l!==undefined)prog[i].ind=Math.max(0,prog[i].ind-1);
+  else if(d.r!==undefined)prog[i].ind++;
+  else if(d.u!==undefined&&i>0)[prog[i-1],prog[i]]=[prog[i],prog[i-1]];
+  else if(d.d!==undefined&&i<prog.length-1)[prog[i+1],prog[i]]=[prog[i],prog[i+1]];
+  edited()});
+ root.addEventListener('change',e=>{if(e.target.dataset.case!==undefined)reset()});
+ draw()}
+
+/* U1 Tauschen */
+const vr=n=>`<span class="r var">${n}</span>`,el=(i,l)=>`<span class="r lst">Element ${vr(i)} von ${vr(l)}</span>`;
+Builder({el:'bU1',flat:true,title:'Block „tausche i und j in liste“',
+ defs:{a:{cls:'var',h:`setze <i>hilf</i> auf ${el('i','liste')}`,run:e=>{e.v.hilf=e.L[e.v.i-1]}},
+  b:{cls:'lst',h:`ersetze Element ${vr('i')} in ${vr('liste')} durch ${el('j','liste')}`,run:e=>{e.L[e.v.i-1]=e.L[e.v.j-1];e.flash=e.v.i}},
+  c:{cls:'lst',h:`ersetze Element ${vr('j')} in ${vr('liste')} durch ${vr('hilf')}`,run:e=>{e.L[e.v.j-1]=need(e,'hilf','sie wurde noch nicht gesetzt.');e.flash=e.v.j}},
+  d:{cls:'lst',h:`ersetze Element ${vr('j')} in ${vr('liste')} durch ${el('i','liste')}`,run:e=>{e.L[e.v.j-1]=e.L[e.v.i-1];e.flash=e.v.j}}},
+ pool:['c','d','a','b'],sol:[['a',0],['b',0],['c',0]],
+ init:()=>({L:[4,9,2,7],v:{i:2,j:4}}),
+ view:(e)=>`<div class="rname">liste – tausche Element 2 und Element 4 (Ziel: 4, 7, 2, 9)</div>${regal(e.L,0,0,{[e.v.i]:'i',[e.v.j]:'j'},e.flash)}<div class="vars">${chip('i',e.v.i)}${chip('j',e.v.j)}${chip('hilf',e.v.hilf)}</div>`,
+ check:(e,silent)=>{const ok=e.L.join()==='4,7,2,9';  if(!ok){const lost=[4,9,2,7].filter(x=>!e.L.includes(x));return{ok:false,msg:`Ergebnis (${e.L.join(', ')}) – ${lost.length?'der Wert '+lost.join(', ')+' ist verloren gegangen! Sichere ihn vorher in hilf.':'die Elemente stehen noch nicht richtig.'}`}}
+  return{ok:true,msg:'Richtig getauscht: erst Element i in hilf sichern, dann überschreiben, dann aus hilf zurückholen.'}}});
+
+/* Bubble-Sort mit Blöcken */
+const BLEN=`<span class="r op"><span class="r lst">Länge von ${vr('liste')}</span> − <i>1</i></span>`;
+const bubbleView=e=>{const mx=Math.max(...e.L),fl=Array.isArray(e.flash)?e.flash:[];return `<div class="rname">liste</div><div class="bars">${e.L.map((v,i)=>`<div class="bar${fl.includes(i+1)?' fl':Array.isArray(e.cmp)&&e.cmp.includes(i+1)?' cmp':''}" style="height:${20+80*v/mx}%">${v}</div>`).join('')}</div><div class="vars">${chip('Durchlauf',e.v.durchlauf)}${chip('j',e.v.j)}${Array.isArray(e.cmp)?`<span class="chip">vergleiche Element ${e.cmp[0]} und ${e.cmp[1]}</span>`:''}</div>`};
+Builder({el:'bUB2',title:'Skript „sortiere liste“',
+ defs:{rep:{cls:'ctl',c:1,h:`wiederhole ${BLEN} mal`,run:function*(e,n,X){const m=e.L.length-1;for(let k=1;k<=m;k++){e.v.durchlauf=k;e.cmp=0;yield n.i;yield* X(n.kids,e)}}},
+  fr:{cls:'ctl',c:1,h:`für ${vr('j')} = <i>1</i> bis ${BLEN}`,run:function*(e,n,X){const m=e.L.length-1;for(let j=1;j<=m;j++){e.v.j=j;e.cmp=0;yield n.i;yield* X(n.kids,e)}}},
+  gt:{cls:'ctl',c:1,h:`falls <span class="p op">${el('j','liste')} &gt; <span class="r lst">Element <span class="r op">${vr('j')} + <i>1</i></span> von ${vr('liste')}</span></span>`,run:function*(e,n,X){const j=need(e,'j','der falls-Block muss in der für-Schleife stehen.');e.cmp=[j,j+1];yield n.i;if(e.L[j-1]>e.L[j])yield* X(n.kids,e)}},
+  lt:{cls:'ctl',c:1,h:`falls <span class="p op">${el('j','liste')} &lt; <span class="r lst">Element <span class="r op">${vr('j')} + <i>1</i></span> von ${vr('liste')}</span></span>`,run:function*(e,n,X){const j=need(e,'j','der falls-Block muss in der für-Schleife stehen.');e.cmp=[j,j+1];yield n.i;if(e.L[j-1]<e.L[j])yield* X(n.kids,e)}},
+  sw:{cls:'lst',h:`tausche ${vr('j')} und <span class="r op">${vr('j')} + <i>1</i></span> in ${vr('liste')}`,run:e=>{const j=need(e,'j','tausche muss in der für-Schleife stehen.');[e.L[j-1],e.L[j]]=[e.L[j],e.L[j-1]];e.flash=[j,j+1]}},
+  s1:{cls:'var',h:`setze <i>j</i> auf <i>1</i>`,run:e=>{e.v.j=1}}},
+ pool:['sw','lt','fr','s1','gt','rep'],sol:[['rep',0],['fr',1],['gt',2],['sw',3]],
+ init:()=>({L:[5,2,8,1,4],v:{}}),view:bubbleView,
+ check:(e,silent)=>{const sorted=a=>a.every((x,i)=>!i||a[i-1]<=x);
+  if(!sorted(e.L))return{ok:false,msg:e.L.every((x,i)=>!i||e.L[i-1]>=x)?`Absteigend sortiert (${e.L.join(', ')}) – prüfe das Vergleichszeichen im falls-Block.`:`Ergebnis (${e.L.join(', ')}) ist noch nicht sortiert. Läuft die für-Schleife innerhalb der wiederhole-Schleife und tauscht nur, wenn die Bedingung stimmt?`};
+  for(const t of [[3,1,2],[6,5,4,3,2,1],[9,1,8,2,7]]){const r=silent(t);if(r.err||!sorted(r.env.L))return{ok:false,msg:`Mit (5, 2, 8, 1, 4) klappt es, aber nicht mit (${t.join(', ')}): ${r.err||'Ergebnis '+r.env.L.join(', ')}. Sortiert dein Skript wirklich jede Liste?`}}
+  return{ok:true,msg:'Dein Bubble-Sort sortiert jede Liste – auch die Testlisten im Hintergrund!'}}});
+
+/* Sortiert einfügen mit Blöcken */
+Builder({el:'bUB3',title:'Skript „füge neu sortiert in s ein“',
+ ctrl:`<div class="ctrl"><label>Testfall: neu = <select class="f" data-case><option>15</option><option>30</option><option>1</option></select></label><span class="muted" style="font-size:14px">pos hat vom letzten Programmlauf noch den Wert 3.</span></div>`,
+ caseVal:()=>+document.querySelector('#bUB3 [data-case]').value,
+ defs:{p0:{cls:'var',h:`setze <i>pos</i> auf <i>0</i>`,run:e=>{e.v.pos=0}},
+  fr:{cls:'ctl',c:1,h:`für ${vr('i')} = <i>1</i> bis <span class="r lst">Länge von ${vr('s')}</span>`,run:function*(e,n,X){const m=e.S.length;for(let i=1;i<=m;i++){e.v.i=i;e.cmp=0;yield n.i;yield* X(n.kids,e)}}},
+  cmp:{cls:'ctl',c:1,h:`falls <span class="p op">${el('i','s')} &lt; ${vr('neu')}</span>`,run:function*(e,n,X){const i=need(e,'i','der falls-Block muss in der für-Schleife stehen.');e.cmp=i;yield n.i;if(e.S[i-1]<e.v.neu)yield* X(n.kids,e)}},
+  pi:{cls:'var',h:`setze <i>pos</i> auf ${vr('i')}`,run:e=>{e.v.pos=need(e,'i','der Block gehört in die für-Schleife.')}},
+  pe:{cls:'var',h:`setze <i>pos</i> auf ${el('i','s')}`,run:e=>{e.v.pos=e.S[need(e,'i','der Block gehört in die für-Schleife.')-1]}},
+  ins:{cls:'lst',h:`füge ${vr('neu')} als <span class="r op">${vr('pos')} + <i>1</i></span> in ${vr('s')} ein`,run:e=>{let k=e.v.pos+1;if(k>e.S.length+1)k=e.S.length+1;e.S.splice(k-1,0,e.v.neu);e.flash=k;e.cmp=0;e.done=1}},
+  add:{cls:'lst',h:`füge ${vr('neu')} zu ${vr('s')} hinzu`,run:e=>{e.S.push(e.v.neu);e.flash=e.S.length;e.cmp=0;e.done=1}}},
+ pool:['ins','cmp','add','p0','pe','fr','pi'],sol:[['p0',0],['fr',0],['cmp',1],['pi',2],['ins',0]],
+ init:c=>({S:[3,7,12,18,25],v:{neu:c===undefined?15:c,pos:3}}),
+ view:e=>{const mk={};if(e.v.i)mk[e.v.i]='i';if(e.v.pos)mk[e.v.pos]=(mk[e.v.pos]?mk[e.v.pos]+' ':'')+'pos';
+  return `<div class="rname">s</div>${regal(e.S,e.done?0:e.cmp,0,mk,e.flash)}<div class="vars">${chip('neu',e.v.neu)}${chip('i',e.v.i)}${chip('pos',e.v.pos)}${e.cmp&&!e.done?`<span class="chip">${e.S[e.cmp-1]} &lt; ${e.v.neu}? ${e.S[e.cmp-1]<e.v.neu?'wahr':'falsch'}</span>`:''}</div>`},
+ check:(e,silent)=>{for(const c of [15,30,1]){const r=silent(c);if(r.err)return{ok:false,msg:`Bei neu = ${c}: ${r.err}`};const s=r.env.S;
+   if(s.length!==6||!s.includes(c)||!s.every((x,i)=>!i||s[i-1]<=x))return{ok:false,msg:`Bei neu = ${c} entsteht (${s.join(', ')}) – das ist nicht sortiert.${c===1?' Tipp: Bekommt pos vor der Schleife einen Startwert?':''}`}}
+  return{ok:true,msg:'Alle drei Testfälle (15, 30 und 1) werden richtig einsortiert!'}}});
+
+/* Simon: Prozedur „neue Runde“ */
+const simonView=e=>`<div class="mpads">${[1,2,3,4].map(n=>`<div class="mp p${n}${e.lit===n?' lit':''}">${n}</div>`).join('')}</div><div class="rname" style="margin-top:10px">folge</div>${regal(e.F,e.k||0,0,0,e.flash)}<div class="vars">${chip('zustand',e.v.zustand)}${chip('erwartet',e.v.erwartet)}${chip('ton',e.v.ton)}</div>`;
+Builder({el:'bUB4',title:'Prozedur „neue Runde“',
+ defs:{add:{cls:'lst',h:`füge <span class="r op">Zufallszahl <i>1</i> bis <i>4</i></span> zu ${vr('folge')} hinzu`,run:e=>{e.F.push(1+Math.floor(Math.random()*4));e.flash=e.F.length}},
+  z1:{cls:'var',h:`setze <i>zustand</i> auf <i>vorspielen</i>`,run:e=>{e.v.zustand='vorspielen'}},
+  each:{cls:'lst',c:1,h:`für jedes ${vr('ton')} in ${vr('folge')}`,run:function*(e,n,X){const F=[...e.F];for(let k=0;k<F.length;k++){e.v.ton=F[k];e.k=k+1;yield n.i;yield* X(n.kids,e)}e.k=0}},
+  lt:{cls:'cust',h:`leuchte ${vr('ton')}`,run:e=>{const t=need(e,'ton','„leuchte ton“ gehört in die für-jedes-Schleife.');e.lit=t;e.seq.push([t,e.v.zustand]);if(e.live)tone(t,300)}},
+  l1:{cls:'cust',h:`leuchte <span class="r lst">Element <i>1</i> von ${vr('folge')}</span>`,run:e=>{e.lit=e.F[0];e.seq.push([e.F[0],e.v.zustand]);if(e.live)tone(e.F[0],300)}},
+  z2:{cls:'var',h:`setze <i>zustand</i> auf <i>nachspielen</i>`,run:e=>{e.v.zustand='nachspielen'}},
+  e1:{cls:'var',h:`setze <i>erwartet</i> auf <i>1</i>`,run:e=>{e.v.erwartet=1}},
+  clr:{cls:'var',h:`setze <i>folge</i> auf <span class="r lst">liste</span>`,run:e=>{e.F=[]}}},
+ pool:['lt','z2','clr','add','e1','each','l1','z1'],sol:[['add',0],['z1',0],['each',0],['lt',1],['z2',0],['e1',0]],
+ init:()=>({F:[2,4],seq:[],v:{zustand:'nachspielen',erwartet:3}}),view:simonView,
+ check:e=>{const F=e.F;
+  if(F.length!==3||F[0]!==2||F[1]!==4)return{ok:false,msg:`folge ist jetzt (${F.join(', ')}). Sie soll die alte Folge (2, 4) behalten und genau einen neuen Ton bekommen.`};
+  if(e.seq.map(s=>s[0]).join()!==F.join())return{ok:false,msg:`Vorgespielt wurde (${e.seq.map(s=>s[0]).join(', ')||'nichts'}), die Folge ist aber (${F.join(', ')}). Jeder Ton der Folge muss einmal aufleuchten – nach dem Anhängen.`};
+  if(e.seq.some(s=>s[1]!=='vorspielen'))return{ok:false,msg:'Beim Vorspielen stand zustand nicht auf „vorspielen“ – dann könnten Tastenklicks dazwischenfunken.'};
+  if(e.v.zustand!=='nachspielen')return{ok:false,msg:'Am Ende muss zustand auf „nachspielen“ stehen, sonst reagieren die Tasten nicht.'};
+  if(e.v.erwartet!==1)return{ok:false,msg:`erwartet ist ${e.v.erwartet} – der Spieler muss wieder beim ersten Ton der Folge anfangen.`};
+  return{ok:true,msg:'Die Prozedur stimmt: Ton anhängen, Zustand setzen, Folge vorspielen, auf Nachspielen umschalten.'}}});
+
+$('resetAll').addEventListener('click',()=>{if($('resetAll').dataset.c){P={};save();location.reload()}else{$('resetAll').dataset.c=1;$('resetAll').textContent='Wirklich alles zurücksetzen? Nochmal klicken'}});
+updProg();route();
+}
+</script>
+</body>
+</html>
